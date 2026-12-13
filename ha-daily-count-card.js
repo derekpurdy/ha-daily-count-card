@@ -230,7 +230,7 @@ class HaDailyCountCard extends HTMLElement {
   }
 
   getGridOptions() {
-    return { columns: 6, rows: "auto", min_columns: 3 };
+    return { columns: 12, rows: "auto", min_columns: 3 };
   }
 
   static getConfigElement() {
