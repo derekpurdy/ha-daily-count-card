@@ -13,7 +13,7 @@ const CARD_STYLES = `
   }
 
   .content {
-    padding: 18px;
+    padding: 12px;
   }
 
   .title-bar {
@@ -103,6 +103,9 @@ const CARD_STYLES = `
   .status {
     color: var(--secondary-text-color);
     font-size: 0.875rem;
+  }
+
+  .status:not(:empty) {
     min-height: 1.25em;
     margin-top: 12px;
   }
