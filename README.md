@@ -63,7 +63,7 @@ If you do not already have a daily total entity, create a daily-cycle Utility Me
 ## Troubleshooting
 
 - **No values:** confirm the entity has numeric states and its history is available in Recorder.
-- **Current value appears, but prior days show dashes:** update the card resource and refresh the browser; if the message says no numeric history was found, confirm Recorder retains history for that entity.
+- **Current value appears, but prior days show dashes:** update the card resource and refresh the browser; if the card says no prior-day history was found, confirm Recorder retains history for that entity.
 - **History unavailable:** check that Recorder is enabled and that your user can read the entity's history. The card displays history errors instead of hiding them.
 - **Entity picker is empty:** confirm that a sensor or counter entity exists, then reload the dashboard if you just created it. The selected entity also needs Recorder history for historical rows.
 

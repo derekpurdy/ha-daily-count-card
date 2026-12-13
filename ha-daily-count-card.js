@@ -390,6 +390,12 @@ class HaDailyCountCard extends HTMLElement {
     const liveValue = numericState(state?.state);
     const currentValue =
       liveValue ?? this._historyValues.get(this._todayKey()) ?? null;
+    const hasPriorDayHistory = [...this._historyValues].some(
+      ([day, value]) => day !== this._todayKey() && value !== null,
+    );
+    const hasAnyHistory = [...this._historyValues.values()].some(
+      (value) => value !== null,
+    );
 
     this._heading.textContent = title;
     this._period.textContent = `Last ${this._config.days} ${
@@ -402,7 +408,14 @@ class HaDailyCountCard extends HTMLElement {
       this._status.textContent = `History unavailable: ${this._historyError}`;
     } else if (this._historyLoading) {
       this._status.textContent = "Loading history…";
-    } else if ([...this._historyValues.values()].some((value) => value !== null)) {
+    } else if (
+      this._config.days > 1 &&
+      currentValue !== null &&
+      !hasPriorDayHistory
+    ) {
+      this._status.textContent =
+        "Only today's value is available. No prior-day history found; check Recorder for this entity.";
+    } else if (hasAnyHistory) {
       this._status.textContent = "";
     } else if (currentValue !== null) {
       this._status.textContent =
