@@ -293,13 +293,20 @@ class HaDailyCountCard extends HTMLElement {
       }
 
       for (const state of entityHistory) {
-        const value = numericState(state.state);
-        const changedAt = state.last_changed ?? state.last_updated;
-        if (value === null || !changedAt) {
+        const value = numericState(state.state ?? state.s);
+        const changedAt =
+          state.last_changed ??
+          state.lc ??
+          state.last_updated ??
+          state.lu;
+        if (value === null || changedAt === undefined || changedAt === null) {
           continue;
         }
 
-        const key = dateKey(new Date(changedAt), this._timeZone());
+        const changedAtDate = new Date(
+          typeof changedAt === "number" ? changedAt * 1000 : changedAt,
+        );
+        const key = dateKey(changedAtDate, this._timeZone());
         if (!values.has(key)) {
           continue;
         }
@@ -395,11 +402,11 @@ class HaDailyCountCard extends HTMLElement {
       this._status.textContent = `History unavailable: ${this._historyError}`;
     } else if (this._historyLoading) {
       this._status.textContent = "Loading history…";
-    } else if (
-      currentValue !== null ||
-      [...this._historyValues.values()].some((value) => value !== null)
-    ) {
+    } else if ([...this._historyValues.values()].some((value) => value !== null)) {
       this._status.textContent = "";
+    } else if (currentValue !== null) {
+      this._status.textContent =
+        "No numeric history found for this period. Check Recorder for this entity.";
     } else {
       this._status.textContent = "No recorded values for this period.";
     }
