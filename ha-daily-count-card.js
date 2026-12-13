@@ -285,7 +285,14 @@ class HaDailyCountCard extends HTMLElement {
       }
 
       const values = new Map(dayKeys.map((key) => [key, null]));
-      for (const state of history[this._config.entity] ?? []) {
+      const entityHistory = Array.isArray(history)
+        ? history[0] ?? []
+        : history[this._config.entity] ?? [];
+      if (!Array.isArray(entityHistory)) {
+        throw new Error("Home Assistant returned an invalid history response.");
+      }
+
+      for (const state of entityHistory) {
         const value = numericState(state.state);
         const changedAt = state.last_changed ?? state.last_updated;
         if (value === null || !changedAt) {
