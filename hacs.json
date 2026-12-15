@@ -1,3 +1,5 @@
 {
-  "name": "Daily Count Card"
+  "name": "Daily Count Card",
+  "filename": "ha-daily-count-card.js",
+  "content_in_root": true
 }

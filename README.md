@@ -1,6 +1,8 @@
 # Daily Count Card
 
+<!-- ha-marketplace:exclude-start -->
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=derekpurdy&repository=ha-daily-count-card&category=plugin)
+<!-- ha-marketplace:exclude-end -->
 
 A lightweight Home Assistant dashboard card that lays out daily totals horizontally, with each value above its day label. It shows today and the previous six days by default; choose a range from 1 to 31 days in the visual editor. The card reads the entity's recorded history, so Recorder must retain states for the days you want to display.
 
@@ -10,12 +12,13 @@ Example counter values are shown in these card previews.
 
 ### Last 7 days
 
-![Daily Count Card showing seven daily totals in a horizontal row, with weekday labels below](./screenshots/daily-count-7-days.png)
+![Daily Count Card showing seven daily totals in a horizontal row, with weekday labels below](https://raw.githubusercontent.com/derekpurdy/ha-daily-count-card/main/screenshots/daily-count-7-days.png)
 
 ### Last 14 days
 
-![Daily Count Card showing fourteen daily totals in a horizontal row, with dates below](./screenshots/daily-count-14-days.png)
+![Daily Count Card showing fourteen daily totals in a horizontal row, with dates below](https://raw.githubusercontent.com/derekpurdy/ha-daily-count-card/main/screenshots/daily-count-14-days.png)
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### HACS
@@ -30,6 +33,7 @@ Example counter values are shown in these card previews.
 1. Copy `ha-daily-count-card.js` into your Home Assistant `config/www` directory.
 2. In **Settings → Dashboards → Resources**, add `/local/ha-daily-count-card.js` with type **JavaScript module**.
 3. Hard-refresh the browser after adding or updating the resource.
+<!-- ha-marketplace:exclude-end -->
 
 ## Add the card to a dashboard
 

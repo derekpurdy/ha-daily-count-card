@@ -8,8 +8,9 @@ const CARD_STYLES = `
   }
 
   ha-card {
-    overflow: hidden;
     border-radius: var(--ha-card-border-radius, 12px);
+    height: 100%;
+    overflow: hidden;
   }
 
   .content {
@@ -188,6 +189,9 @@ class HaDailyCountCard extends HTMLElement {
     this._historyLoading = false;
     this._historyError = "";
     this._historyDateKey = "";
+    this._renderedEntityState = undefined;
+    this._renderedDateKey = "";
+    this._renderedLocaleKey = "";
   }
 
   setConfig(config) {
@@ -215,7 +219,15 @@ class HaDailyCountCard extends HTMLElement {
     }
 
     const todayKey = this._todayKey();
-    this._render();
+    const state = hass?.states[this._config.entity];
+    const localeKey = this._localeKey();
+    if (
+      todayKey !== this._renderedDateKey ||
+      state !== this._renderedEntityState ||
+      localeKey !== this._renderedLocaleKey
+    ) {
+      this._render();
+    }
 
     if (
       todayKey !== this._historyDateKey ||
@@ -237,14 +249,26 @@ class HaDailyCountCard extends HTMLElement {
     return document.createElement("daily-count-card-editor");
   }
 
-  static getStubConfig(hass) {
-    const counter = Object.values(hass?.states ?? {}).find(
-      (state) =>
-        state.entity_id.startsWith("counter.") ||
-        (state.entity_id.startsWith("sensor.") &&
-          state.attributes?.state_class === "total_increasing"),
-    );
-    return { entity: counter?.entity_id ?? "", days: DEFAULT_DAYS };
+  static getStubConfig(hass, entities) {
+    const candidateIds = Array.isArray(entities)
+      ? entities
+      : Object.keys(hass?.states ?? {});
+    const states = hass?.states ?? {};
+    const match =
+      candidateIds.find((id) => id.startsWith("counter.")) ||
+      candidateIds.find(
+        (id) =>
+          id.startsWith("sensor.") &&
+          states[id]?.attributes?.state_class === "total_increasing",
+      ) ||
+      candidateIds.find((id) => id.startsWith("sensor."));
+    return { entity: match ?? "", days: DEFAULT_DAYS };
+  }
+
+  _localeKey() {
+    const language =
+      this._hass?.locale?.language || this._hass?.language || "";
+    return `${language}|${this._timeZone()}`;
   }
 
   _timeZone() {
@@ -309,6 +333,9 @@ class HaDailyCountCard extends HTMLElement {
         const changedAtDate = new Date(
           typeof changedAt === "number" ? changedAt * 1000 : changedAt,
         );
+        if (Number.isNaN(changedAtDate.getTime())) {
+          continue;
+        }
         const key = dateKey(changedAtDate, this._timeZone());
         if (!values.has(key)) {
           continue;
@@ -385,20 +412,27 @@ class HaDailyCountCard extends HTMLElement {
       this._content = content;
     }
 
+    const todayKey = this._todayKey();
     const state = this._hass?.states[this._config.entity];
     const friendlyName = state
-      ? this._hass.formatEntityName(state)
+      ? this._hass?.formatEntityName?.(state) ||
+        state.attributes?.friendly_name ||
+        this._config.entity
       : this._config.entity;
     const title = this._config.title || friendlyName || this._config.entity;
     const liveValue = numericState(state?.state);
     const currentValue =
-      liveValue ?? this._historyValues.get(this._todayKey()) ?? null;
+      liveValue ?? this._historyValues.get(todayKey) ?? null;
     const hasPriorDayHistory = [...this._historyValues].some(
-      ([day, value]) => day !== this._todayKey() && value !== null,
+      ([day, value]) => day !== todayKey && value !== null,
     );
     const hasAnyHistory = [...this._historyValues.values()].some(
       (value) => value !== null,
     );
+
+    this._renderedEntityState = state;
+    this._renderedDateKey = todayKey;
+    this._renderedLocaleKey = this._localeKey();
 
     this._heading.textContent = title;
     this._period.textContent = `Last ${this._config.days} ${
@@ -458,10 +492,10 @@ class HaDailyCountCard extends HTMLElement {
     );
     const headers = [];
     const values = [];
+    const state = this._hass?.states[this._config.entity];
+    const liveTodayValue = numericState(state?.state);
     for (const key of dayKeys) {
-      const state = this._hass?.states[this._config.entity];
-      const liveValue =
-        key === todayKey ? numericState(state?.state) : null;
+      const liveValue = key === todayKey ? liveTodayValue : null;
       const value = liveValue ?? this._historyValues.get(key) ?? null;
       const [year, month, day] = key.split("-").map(Number);
       const labelDate = new Date(Date.UTC(year, month - 1, day, 12));
@@ -527,9 +561,21 @@ class HaDailyCountCardEditor extends HTMLElement {
 
     if (!this._form) {
       this._form = document.createElement("ha-form");
+      this._form.computeLabel = (schema) => schema.label ?? schema.name;
       this._form.addEventListener("value-changed", (event) => {
         event.stopPropagation();
-        this._config = { ...this._config, ...event.detail.value };
+        const nextConfig = { ...this._config };
+        for (const field of EDITOR_SCHEMA) {
+          delete nextConfig[field.name];
+        }
+        Object.assign(nextConfig, event.detail.value);
+        if (!nextConfig.title) {
+          delete nextConfig.title;
+        }
+        if (nextConfig.days === "" || nextConfig.days === undefined) {
+          delete nextConfig.days;
+        }
+        this._config = nextConfig;
         this.dispatchEvent(
           new CustomEvent("config-changed", {
             detail: { config: this._config },
@@ -559,9 +605,14 @@ if (!customElements.get("daily-count-card-editor")) {
 }
 
 window.customCards = window.customCards || [];
-window.customCards.push({
-  type: "daily-count-card",
-  name: "Daily Count Card",
-  description: "Lists daily totals for a configurable number of days.",
-  preview: true,
-});
+if (
+  !window.customCards.some((card) => card.type === "daily-count-card")
+) {
+  window.customCards.push({
+    type: "daily-count-card",
+    name: "Daily Count Card",
+    description: "Lists daily totals for a configurable number of days.",
+    preview: true,
+    documentationURL: "https://github.com/derekpurdy/ha-daily-count-card",
+  });
+}
